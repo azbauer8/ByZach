@@ -16,11 +16,15 @@ import { slugify, unslugify } from "@/lib/utils"
 export const notionIds = {
   about: "4c31db80-a8e1-4134-a802-a90b8bd88f7d",
   colophon: "92f6f19a-0bf4-449b-8a12-642f7c685694",
-  projects: "7d4cc30d-8b5a-4798-b34f-b3c7372f71f3",
-  discoveries: "751aedae-1d44-4bf1-b202-8394e0a163ca",
-  uses: "1221a5cd-c4a6-4bd9-8fb1-cad16eb7fe57",
-  thoughts: "66d04f50-2ff6-44b3-a1b0-e7e53676563f",
-  snippets: "2cd9a005-66e5-40e5-8bbf-10a5c27c73d1",
+}
+
+// databases are queried through their data sources since notion api 2025-09-03
+const notionDataSourceIds = {
+  projects: "1a840ba6-80df-4222-9857-c9d20bae931b",
+  discoveries: "140e3a70-3adf-4811-8bce-4585d53ee4fb",
+  uses: "5ebb1261-9dfd-46b1-b85c-79c4a6369a27",
+  thoughts: "313fb7bd-6e27-4227-ac86-2af468d6a1fd",
+  snippets: "dd3a5cad-ab9f-4015-a649-b74cd55046c0",
 }
 
 export const getMarkdownContent = cache(async (pageId: string) => {
@@ -79,8 +83,8 @@ export const getThoughts = async () => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.query({
-    database_id: notionIds.thoughts,
+  const response = (await notion.dataSources.query({
+    data_source_id: notionDataSourceIds.thoughts,
   })) as unknown as NotionQuery | null
 
   if (!response) return null
@@ -111,8 +115,8 @@ export const getThought = async (slug: string) => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.query({
-    database_id: notionIds.thoughts,
+  const response = (await notion.dataSources.query({
+    data_source_id: notionDataSourceIds.thoughts,
     filter: {
       property: "Slug",
       formula: {
@@ -148,8 +152,8 @@ export const getSnippets = async () => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.query({
-    database_id: notionIds.snippets,
+  const response = (await notion.dataSources.query({
+    data_source_id: notionDataSourceIds.snippets,
   })) as unknown as NotionQuery | null
 
   if (!response) return null
@@ -180,8 +184,8 @@ export const getSnippet = async (slug: string) => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.query({
-    database_id: notionIds.snippets,
+  const response = (await notion.dataSources.query({
+    data_source_id: notionDataSourceIds.snippets,
     filter: {
       property: "Slug",
       formula: {
@@ -217,8 +221,8 @@ export const getProjects = cache(async () => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.query({
-    database_id: notionIds.projects,
+  const response = (await notion.dataSources.query({
+    data_source_id: notionDataSourceIds.projects,
   })) as unknown as NotionQuery | null
 
   if (!response) return null
@@ -248,8 +252,8 @@ export const getDiscoveryCategories = cache(async () => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.retrieve({
-    database_id: notionIds.discoveries,
+  const response = (await notion.dataSources.retrieve({
+    data_source_id: notionDataSourceIds.discoveries,
   })) as unknown as NotionDatabase | null
 
   if (!response) return null
@@ -281,8 +285,8 @@ export const getDiscoveriesInCategory = cache(async (category: string) => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.query({
-    database_id: notionIds.discoveries,
+  const response = (await notion.dataSources.query({
+    data_source_id: notionDataSourceIds.discoveries,
     filter: {
       property: "Tags",
       multi_select: {
@@ -319,8 +323,8 @@ export const getUses = cache(async () => {
   const notion = new Client({
     auth: process.env.NOTION_TOKEN,
   })
-  const response = (await notion.databases.query({
-    database_id: notionIds.uses,
+  const response = (await notion.dataSources.query({
+    data_source_id: notionDataSourceIds.uses,
     filter: {
       property: "Tags",
       multi_select: {
