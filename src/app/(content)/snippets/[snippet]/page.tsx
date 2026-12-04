@@ -23,12 +23,12 @@ export async function generateMetadata({
 }
 
 export async function generateStaticParams() {
-  const snippets = await getSnippets().then((snippet) =>
-    snippet?.map((snippet) => ({
-      snippet: snippet.slug,
-    }))
-  )
+  const snippets = await getSnippets()
   return snippets
+    ? snippets.map((snippet) => ({
+        snippet: snippet.slug,
+      }))
+    : []
 }
 
 export default async function Snippet({
