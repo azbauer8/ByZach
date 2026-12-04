@@ -23,7 +23,7 @@ export default async function TraktCards() {
       >
         <a href={data.url} target="_blank" rel="noopener noreferrer">
           <DynamicImage
-            src={poster}
+            src={poster || imageSources.traktFallback}
             fallbackSrc={imageSources.traktFallback}
             placeholder="blur"
             alt={data.title}
@@ -62,7 +62,7 @@ export default async function TraktCards() {
       >
         <a href={ratingData.url} target="_blank" rel="noopener noreferrer">
           <DynamicImage
-            src={ratingPoster}
+            src={ratingPoster || imageSources.traktFallback}
             fallbackSrc={imageSources.traktFallback}
             placeholder="blur"
             alt={ratingData.title}

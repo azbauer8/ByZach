@@ -1,33 +1,79 @@
 import "server-only"
 
-export async function getLastFm() {
-  const response = await fetch(
-    `http://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=zacharlatanz&api_key=${process.env.LAST_FM_API}&format=json`
-  )
-  if (!response.ok) {
+const listenBrainzUrl = "https://api.listenbrainz.org/1/user/zacharlatan"
+const listenBrainzHeaders = { "User-Agent": "byzach/1.0" }
+
+export async function getListenBrainz() {
+  const [playingNowResponse, listensResponse] = await Promise.all([
+    fetch(`${listenBrainzUrl}/playing-now`, { headers: listenBrainzHeaders }),
+    fetch(`${listenBrainzUrl}/listens?count=1`, {
+      headers: listenBrainzHeaders,
+    }),
+  ])
+  if (!playingNowResponse.ok || !listensResponse.ok) {
     return undefined
   }
-  const data: LastFmData | undefined = await response.json()
-  if (!data) return
-  const latestTrack = data.recenttracks.track[0]
-  const playingWhen = latestTrack["@attr"]?.nowplaying
-    ? "Now Playing"
-    : getTimeDiff(latestTrack.date["#text"], "lastfm")
+  const playingNow: ListenBrainzData = await playingNowResponse.json()
+  const listens: ListenBrainzData = await listensResponse.json()
+
+  const nowPlayingListen = playingNow.payload.listens[0]
+  const latestListen = nowPlayingListen ?? listens.payload.listens[0]
+  if (!latestListen) return
+
+  const { track_name, artist_name, release_name, mbid_mapping } =
+    latestListen.track_metadata
+  const playingWhen =
+    nowPlayingListen || !latestListen.listened_at
+      ? "Now Playing"
+      : getTimeDiff(new Date(latestListen.listened_at * 1000), "music")
+
+  const latestTrack = {
+    name: track_name,
+    artist: artist_name,
+    album: release_name ?? "",
+    url: `https://www.last.fm/music/${encodeLastFmPath(artist_name)}/_/${encodeLastFmPath(track_name)}`,
+    image: mbid_mapping?.caa_release_mbid
+      ? `https://coverartarchive.org/release/${mbid_mapping.caa_release_mbid}/front-500`
+      : await getItunesArtwork(artist_name, track_name),
+  }
 
   return { latestTrack, playingWhen }
+}
+
+function encodeLastFmPath(value: string) {
+  return encodeURIComponent(value).replace(/%20/g, "+")
+}
+
+async function getItunesArtwork(artist: string, track: string) {
+  const params = new URLSearchParams({
+    term: `${artist} ${track}`,
+    entity: "song",
+    limit: "10",
+  })
+  const data: ItunesSearchData | undefined = await fetch(
+    `https://itunes.apple.com/search?${params}`
+  )
+    .then((res) => res.json())
+    .catch(() => undefined)
+
+  // iTunes search is fuzzy, so only trust results from the same artist
+  const match = data?.results.find((result) =>
+    artist.toLowerCase().includes(result.artistName.toLowerCase())
+  )
+
+  return match?.artworkUrl100.replace("100x100bb", "600x600bb") ?? ""
 }
 
 const traktHeaders = {
   "Content-Type": "application/json",
   "trakt-api-key": `${process.env.TRAKT_API}`,
   "trakt-api-version": "2",
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "User-Agent": "byzach/1.0",
 }
 
 export async function getTrakt() {
   const response = await fetch(
-    "https://api.trakt.tv/users/zacharlatan/history",
+    "https://api.trakt.tv/users/zacharlatan/history?limit=1&extended=full",
     {
       headers: traktHeaders,
     }
@@ -51,7 +97,7 @@ export async function getTrakt() {
       : `https://trakt.tv/movies/${latest.movie?.ids.slug}`,
 
     playingWhen: latest.watched_at
-      ? getTimeDiff(latest.watched_at, "trakt")
+      ? getTimeDiff(new Date(latest.watched_at), "trakt")
       : "Currently Watching",
     tagline: latest.movie?.tagline,
     episode: latest.episode?.title ?? undefined,
@@ -65,7 +111,7 @@ export async function getTrakt() {
   const latestPoster = await getTraktPoster(latestData.tmdbId, latestData.type)
 
   const ratingResponse = await fetch(
-    "https://api.trakt.tv/users/zacharlatan/ratings/movies",
+    "https://api.trakt.tv/users/zacharlatan/ratings/movies?limit=1",
     {
       headers: traktHeaders,
     }
@@ -84,7 +130,7 @@ export async function getTrakt() {
     year: latestRating.movie?.year,
     rating: latestRating.rating,
     ratedWhen: latestRating.rated_at
-      ? getTimeDiff(latestRating.rated_at, "trakt")
+      ? getTimeDiff(new Date(latestRating.rated_at), "trakt")
       : "Currently Watching",
     tmdbId: latestRating.movie?.ids.tmdb,
   }
@@ -122,12 +168,13 @@ async function getTraktPoster(
     .then((res) => res.json())
     .catch((e) => e)
 
-  return `${baseData?.images.base_url}w500/${posterData?.posters[0].file_path}`
+  const posterPath = posterData?.posters?.[0]?.file_path
+  if (!baseData?.images || !posterPath) return undefined
+
+  return `${baseData.images.secure_base_url}w500${posterPath}`
 }
 
-function getTimeDiff(givenDate: string, type: "lastfm" | "trakt") {
-  const givenDatetime =
-    type === "trakt" ? new Date(`${givenDate}`) : new Date(`${givenDate} UTC`)
+function getTimeDiff(givenDatetime: Date, type: "music" | "trakt") {
   const currentDatetime = new Date()
 
   const timeDifferenceInMilliseconds =
@@ -168,21 +215,21 @@ function getTimeDiff(givenDate: string, type: "lastfm" | "trakt") {
   return `${daysAgo} days ago`
 }
 
-type LastFmData = { recenttracks: { track: LastFmTrack[] } }
+type ListenBrainzData = { payload: { listens: ListenBrainzListen[] } }
 
-type LastFmTrack = {
-  name: string
-  url: string
-  date: { "#text": string }
-  "@attr"?: { nowplaying: "true" }
-  artist: { "#text": string }
-  album: { "#text": string }
-  image: [
-    { size: "small"; "#text": string },
-    { size: "medium"; "#text": string },
-    { size: "large"; "#text": string },
-    { size: "extralarge"; "#text": string },
-  ]
+type ListenBrainzListen = {
+  listened_at?: number
+  playing_now?: boolean
+  track_metadata: {
+    track_name: string
+    artist_name: string
+    release_name?: string
+    mbid_mapping?: { caa_release_mbid?: string }
+  }
+}
+
+type ItunesSearchData = {
+  results: { artistName: string; artworkUrl100: string }[]
 }
 
 type TraktEntry = {

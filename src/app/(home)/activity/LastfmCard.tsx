@@ -6,10 +6,10 @@ import DynamicImage from "@/components/DynamicImage"
 import { ListeningIcon } from "@/components/Icons"
 import { Typography } from "@/components/Typography"
 
-import { getLastFm } from "./getActivity"
+import { getListenBrainz } from "./getActivity"
 
 export default async function LastFmCard() {
-  const data = await getLastFm()
+  const data = await getListenBrainz()
   if (!data) return
   const { latestTrack, playingWhen } = data
 
@@ -21,10 +21,10 @@ export default async function LastFmCard() {
     >
       <a href={latestTrack.url} target="_blank" rel="noopener noreferrer">
         <DynamicImage
-          src={latestTrack.image[3]["#text"]}
+          src={latestTrack.image || imageSources.lastfmFallback}
           fallbackSrc={imageSources.lastfmFallback}
           placeholder="blur"
-          alt={latestTrack.album["#text"]}
+          alt={latestTrack.album}
           width={144}
           height={144}
           sizes="100vw"
@@ -44,10 +44,10 @@ export default async function LastFmCard() {
             )}
             <Typography affects="small">{playingWhen}</Typography>
           </div>
-          <Typography className="font-semibold text-foreground">
+          <Typography className="text-foreground font-semibold">
             {latestTrack.name}
           </Typography>
-          <Typography affects="muted">{latestTrack.artist["#text"]}</Typography>
+          <Typography affects="muted">{latestTrack.artist}</Typography>
         </div>
       </a>
     </Button>
