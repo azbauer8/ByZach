@@ -1,12 +1,10 @@
-import { links } from "@/lib/metadata"
+import type { MetadataRoute } from "next"
 
-export default function robots() {
+import { site } from "@/lib/site"
+
+export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      {
-        userAgent: "*",
-      },
-    ],
-    sitemap: `${links.here.full}/sitemap.xml`,
+    rules: { userAgent: "*", allow: "/" },
+    sitemap: `${site.url}/sitemap.xml`,
   }
 }

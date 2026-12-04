@@ -1,58 +1,28 @@
-import { links, siteMetadata } from "@/lib/metadata"
-
-import "@/layout/styles.css"
-
 import type { Metadata, Viewport } from "next"
-import { JetBrains_Mono, Source_Sans_3 } from "next/font/google"
-import DesktopFooter from "@/layout/DesktopFooter"
-import DesktopNav from "@/layout/DesktopNav"
-import DotPattern from "@/layout/DotPattern"
-import MobileNav from "@/layout/MobileNav"
-import Providers from "@/layout/Providers"
+import { Geist } from "next/font/google"
 import { Analytics } from "@vercel/analytics/react"
 import { SpeedInsights } from "@vercel/speed-insights/next"
 
-import { cn } from "@/lib/utils"
+import { site } from "@/lib/site"
 
-const asap = Source_Sans_3({
-  subsets: ["latin"],
-  variable: "--font-sans",
-})
+import "./globals.css"
 
-const sourceCode = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-})
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FEFEFE" },
-    { media: "(prefers-color-scheme: dark)", color: "#121212" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
   ],
 }
 
 export const metadata: Metadata = {
-  description: siteMetadata.description,
-  applicationName: siteMetadata.title,
-  icons: {
-    icon: siteMetadata.favicon,
-    shortcut: siteMetadata.favicon,
-  },
-  alternates: {
-    canonical: links.here.full,
-  },
-  metadataBase: new URL(links.here.full),
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  title: `${site.name} | ${site.role}`,
+  description: site.description,
+  applicationName: site.name,
+  metadataBase: new URL(site.url),
+  alternates: { canonical: "/" },
+  icons: { icon: "/favicon.png" },
 }
 
 export default function RootLayout({
@@ -61,27 +31,9 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head />
-      <body
-        className={cn(
-          "bg-accent text-foreground font-sans antialiased md:py-5 dark:bg-[#0a0a0a]",
-          asap.variable,
-          sourceCode.variable
-        )}
-      >
-        <Providers>
-          <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
-            <DesktopNav />
-            <div className="bg-background min-h-dvh px-5 py-5 pb-16 shadow-md md:min-h-fit md:rounded-lg md:border md:pb-5">
-              {children}
-            </div>
-            <DesktopFooter />
-          </div>
-          <MobileNav />
-          <DotPattern />
-        </Providers>
-
+    <html lang="en" className={geist.variable}>
+      <body>
+        {children}
         <Analytics />
         <SpeedInsights />
       </body>
